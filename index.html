@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Revit Automation Toolkit — BIM Python Scripts · Josue Mendes</title>
+  <meta name="description" content="Three production-ready pyRevit/Dynamo scripts: ISO 19650 sheet renamer, parameter exporter to Excel, and Navisworks clash tagger. Open-source, MIT license.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,600;9..144,800&family=Newsreader:opsz,wght@6..72,300;6..72,400;6..72,500;6..72,600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg:         #FAFAF6;
+      --bg-soft:    #F2EFE6;
+      --ink:        #1A1F2E;
+      --ink-soft:   #4A5160;
+      --ink-muted:  #8A8676;
+      --rule:       #D9D3C5;
+      --accent:     #A4471F;
+      --accent-soft:#F0E0D6;
+      --critical:   #B91C1C;
+      --resolved:   #15803D;
+      --major:      #F59E0B;
+      --display:    'Fraunces', 'Times New Roman', serif;
+      --body:       'Newsreader', Georgia, serif;
+      --mono:       'JetBrains Mono', ui-monospace, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); }
+    body {
+      font-family: var(--body);
+      font-size: 18px;
+      line-height: 1.65;
+      font-weight: 400;
+      font-optical-sizing: auto;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .page  { max-width: 1180px; margin: 0 auto; padding: 0 32px; }
+    .narrow{ max-width: 720px; }
+    .wide  { max-width: 1080px; }
+
+    /* NAV */
+    nav.top {
+      padding: 28px 32px;
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-family: var(--mono);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+    }
+    nav.top a { color: var(--ink); text-decoration: none; border-bottom: 1px solid transparent; transition: border-color 200ms; }
+    nav.top a:hover { border-bottom-color: var(--accent); }
+    nav.top .brand { font-family: var(--display); font-weight: 600; font-style: italic; font-size: 16px; text-transform: none; letter-spacing: 0; color: var(--ink); }
+
+    /* HERO */
+    .hero { padding: 80px 0 60px; }
+    .hero .label {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 28px;
+    }
+    .hero h1 {
+      font-family: var(--display);
+      font-weight: 300;
+      font-size: clamp(40px, 6vw, 72px);
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+      margin: 0 0 36px;
+      max-width: 900px;
+    }
+    .hero h1 em { font-style: italic; font-weight: 400; color: var(--accent); }
+
+    .hero-meta {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 32px;
+      padding: 32px 0;
+      border-top: 1px solid var(--rule);
+      border-bottom: 1px solid var(--rule);
+      margin-top: 48px;
+    }
+    .hero-meta dt {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      margin-bottom: 8px;
+    }
+    .hero-meta dd {
+      font-family: var(--display);
+      font-size: 18px;
+      font-weight: 400;
+      margin: 0;
+      color: var(--ink);
+    }
+
+    /* MEGA */
+    .mega {
+      padding: 100px 0 80px;
+      text-align: center;
+      border-bottom: 1px solid var(--rule);
+    }
+    .mega .pre {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      margin-bottom: 32px;
+    }
+    .mega .numbers {
+      font-family: var(--display);
+      font-size: clamp(80px, 13vw, 160px);
+      font-weight: 300;
+      line-height: 1;
+      letter-spacing: -0.04em;
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: clamp(16px, 3vw, 48px);
+      flex-wrap: wrap;
+    }
+    .mega .stat { display: flex; flex-direction: column; align-items: center; }
+    .mega .stat-value { color: var(--resolved); }
+    .mega .stat-value.accent { color: var(--accent); }
+    .mega .stat-label {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      margin-top: 12px;
+      font-weight: 400;
+    }
+    .mega .divider {
+      font-size: 0.35em;
+      color: var(--rule);
+      align-self: center;
+      font-weight: 300;
+    }
+    .mega .caption {
+      font-family: var(--display);
+      font-style: italic;
+      font-weight: 400;
+      font-size: 22px;
+      margin-top: 48px;
+      color: var(--ink-soft);
+    }
+
+    /* SECTIONS */
+    section { padding: 80px 0; }
+    section + section { border-top: 1px solid var(--rule); }
+
+    .section-label {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 24px;
+      display: block;
+    }
+    h2 {
+      font-family: var(--display);
+      font-weight: 400;
+      font-size: clamp(32px, 4vw, 48px);
+      line-height: 1.1;
+      letter-spacing: -0.015em;
+      margin: 0 0 32px;
+      color: var(--ink);
+    }
+    h2 em { font-style: italic; color: var(--accent); }
+
+    p { margin: 0 0 1.4em; font-size: 18px; line-height: 1.7; color: var(--ink); }
+    p strong { font-weight: 600; }
+
+    /* SCRIPT CARDS */
+    .script-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 0;
+      margin-top: 48px;
+      border-top: 1px solid var(--rule);
+    }
+    .script-card {
+      padding: 40px 40px 40px 0;
+      border-bottom: 1px solid var(--rule);
+    }
+    .script-card:nth-child(even) { padding-left: 40px; border-left: 1px solid var(--rule); padding-right: 0; }
+    .script-card .card-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 12px;
+    }
+    .script-card h3 {
+      font-family: var(--display);
+      font-weight: 400;
+      font-size: 26px;
+      line-height: 1.15;
+      margin: 0 0 16px;
+      color: var(--ink);
+    }
+    .script-card h3 em { font-style: italic; color: var(--accent); }
+    .script-card p { font-size: 16px; color: var(--ink-soft); margin-bottom: 20px; }
+    .script-card .metric {
+      font-family: var(--display);
+      font-size: 36px;
+      font-weight: 300;
+      color: var(--resolved);
+      letter-spacing: -0.02em;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+    .script-card .metric-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      margin-bottom: 20px;
+    }
+    .script-card .filename {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--ink-muted);
+      background: var(--bg-soft);
+      border: 1px solid var(--rule);
+      padding: 6px 12px;
+      display: inline-block;
+    }
+
+    /* CLI BLOCK */
+    .cli-block {
+      margin: 40px 0 0;
+      background: var(--ink);
+      padding: 28px 36px;
+      overflow-x: auto;
+    }
+    .cli-block pre {
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.9;
+      color: #E5E7EB;
+      margin: 0;
+      white-space: pre;
+    }
+    .cli-block .prompt  { color: var(--accent); }
+    .cli-block .comment { color: #6B7280; }
+    .cli-block .pass-line { color: #34D399; }
+    .cli-block .fail-line { color: #F87171; }
+    .cli-block .cmd     { color: #FDE68A; }
+    .cli-block .str     { color: #A5F3FC; }
+
+    /* APPROACH LIST */
+    ol.approach { padding: 0; margin: 32px 0 0; list-style: none; counter-reset: step; }
+    ol.approach li {
+      counter-increment: step;
+      padding: 24px 0 24px 64px;
+      border-top: 1px solid var(--rule);
+      position: relative;
+      font-size: 17px;
+      line-height: 1.65;
+    }
+    ol.approach li:last-child { border-bottom: 1px solid var(--rule); }
+    ol.approach li::before {
+      content: counter(step, decimal-leading-zero);
+      position: absolute; left: 0; top: 28px;
+      font-family: var(--mono); font-size: 13px;
+      color: var(--accent); letter-spacing: 0.05em;
+    }
+    ol.approach li strong { display: block; font-family: var(--display); font-weight: 600; font-size: 18px; margin-bottom: 6px; }
+
+    /* CHART CAPTION */
+    .chart-caption {
+      margin-top: 32px;
+      padding: 24px 0 0 32px;
+      border-left: 2px solid var(--accent);
+    }
+    .chart-caption .voice {
+      font-family: var(--display);
+      font-style: italic;
+      font-size: 14px;
+      color: var(--accent);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      font-weight: 500;
+      margin-bottom: 12px;
+      display: block;
+    }
+    .chart-caption p { margin: 0; font-size: 17px; line-height: 1.7; color: var(--ink-soft); }
+    .chart-caption p + p { margin-top: 12px; }
+
+    /* RESULTS TABLE */
+    .results {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 40px 0;
+    }
+    .results th, .results td {
+      text-align: left;
+      padding: 16px 0;
+      border-bottom: 1px solid var(--rule);
+      font-size: 15px;
+      vertical-align: top;
+    }
+    .results th {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      font-weight: 500;
+    }
+    .results td.metric { font-family: var(--display); font-weight: 500; font-size: 16px; }
+    .results td.value  { font-family: var(--mono); font-size: 13px; color: var(--resolved); }
+    .results td.before { font-family: var(--mono); font-size: 13px; color: var(--ink-muted); }
+
+    /* STACK */
+    .stack { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 32px; }
+    .stack span {
+      font-family: var(--mono);
+      font-size: 13px;
+      padding: 8px 14px;
+      background: var(--bg-soft);
+      color: var(--ink);
+      border: 1px solid var(--rule);
+    }
+
+    /* CTA */
+    .cta {
+      padding: 100px 0;
+      text-align: center;
+      background: var(--ink);
+      color: var(--bg);
+      margin-top: 80px;
+    }
+    .cta h2 { color: var(--bg); }
+    .cta p { color: var(--bg-soft); max-width: 600px; margin: 0 auto 40px; font-size: 18px; }
+    .cta .btn-group { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+    .cta a {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 13px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--bg);
+      padding: 18px 40px;
+      border: 1px solid var(--bg-soft);
+      text-decoration: none;
+      transition: background 200ms, color 200ms, border-color 200ms;
+    }
+    .cta a:hover { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+    .cta a.secondary { border-color: #3A3F50; color: #9CA3AF; }
+    .cta a.secondary:hover { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+
+    footer {
+      padding: 48px 32px;
+      text-align: center;
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      border-top: 1px solid var(--rule);
+    }
+    footer a { color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--rule); }
+
+    @media (max-width: 720px) {
+      body { font-size: 17px; }
+      .page { padding: 0 22px; }
+      nav.top { padding: 22px; flex-direction: column; gap: 8px; align-items: flex-start; }
+      .hero { padding: 40px 0 40px; }
+      .mega { padding: 60px 0; }
+      section { padding: 56px 0; }
+      .script-card { padding: 28px 0 !important; border-left: none !important; }
+      .cli-block { padding: 18px 18px; }
+      .cli-block pre { font-size: 11px; }
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .hero h1, .hero .label, .mega .numbers, .mega .caption {
+      animation: fadeUp 800ms cubic-bezier(.2,.7,.3,1) both;
+    }
+    .hero .label   { animation-delay: 0ms; }
+    .hero h1       { animation-delay: 100ms; }
+    .mega .numbers { animation-delay: 200ms; }
+    .mega .caption { animation-delay: 400ms; }
+  </style>
+</head>
+<body>
+
+<nav class="top">
+  <a href="https://josuemendes.vercel.app" class="brand">Josue Mendes</a>
+  <div>
+    <a href="https://josuemendes.vercel.app/work">Work</a>&nbsp;&nbsp;·&nbsp;&nbsp;
+    <a href="https://josuemendes.vercel.app/about">About</a>&nbsp;&nbsp;·&nbsp;&nbsp;
+    <a href="mailto:josuemendesv@gmail.com">Contact</a>
+  </div>
+</nav>
+
+<div class="page">
+
+  <!-- HERO -->
+  <header class="hero">
+    <div class="label">Case Study · Revit Automation · 2024</div>
+    <h1>Revit Automation Toolkit — repetitive work as <em>solved problems.</em></h1>
+    <p class="narrow" style="font-size:21px;color:var(--ink-soft);font-family:var(--body);font-weight:300;">
+      Three production-ready pyRevit and Dynamo scripts that eliminate the manual overhead BIM Managers spend on sheet management, parameter auditing, and clash tagging — tasks that consume hours and produce errors when done by hand.
+    </p>
+
+    <dl class="hero-meta">
+      <div><dt>Type</dt><dd>Open-source scripts</dd></div>
+      <div><dt>Platform</dt><dd>pyRevit · Dynamo</dd></div>
+      <div><dt>Language</dt><dd>IronPython 2.7 · Python 3</dd></div>
+      <div><dt>Standard</dt><dd>ISO 19650-aligned</dd></div>
+      <div><dt>Scripts</dt><dd>3 production-ready</dd></div>
+      <div><dt>License</dt><dd>MIT</dd></div>
+    </dl>
+  </header>
+
+  <!-- MEGA -->
+  <section class="mega">
+    <div class="pre">Combined time savings · per project cycle</div>
+    <div class="numbers">
+      <div class="stat">
+        <span class="stat-value">4s</span>
+        <span class="stat-label">200 sheets renamed</span>
+      </div>
+      <span class="divider">·</span>
+      <div class="stat">
+        <span class="stat-value">8s</span>
+        <span class="stat-label">12,000 params exported</span>
+      </div>
+      <span class="divider">·</span>
+      <div class="stat">
+        <span class="stat-value accent">2min</span>
+        <span class="stat-label">340 clash tags placed</span>
+      </div>
+    </div>
+    <div class="caption">hours of manual work replaced by three scripts &middot; zero naming errors</div>
+  </section>
+
+  <!-- CONTEXT -->
+  <section>
+    <div class="narrow">
+      <span class="section-label">01 · Problem</span>
+      <h2>The hidden cost of <em>manual BIM administration.</em></h2>
+      <p>
+        On a typical multi-discipline project, a BIM Manager spends a significant portion of coordination time on tasks that are deterministic but tedious: renaming 200 sheets to comply with the project's BEP naming convention, exporting element parameters to Excel for the quantity surveyor, tagging 340 Navisworks clash results in Revit for the coordination meeting.
+      </p>
+      <p>
+        Each of these tasks is <strong>trivially automatable</strong> — the logic fits in under 400 lines of Python. But most teams do them manually, every project cycle, because no one has written the script yet. That's the gap this toolkit fills.
+      </p>
+      <p>
+        The three scripts in this toolkit directly address the three most common manual-overhead complaints from BIM Managers working under ISO 19650: naming compliance, data extraction, and coordination traceability.
+      </p>
+    </div>
+  </section>
+
+  <!-- SCRIPTS -->
+  <section>
+    <div class="narrow">
+      <span class="section-label">02 · The toolkit</span>
+      <h2>Three scripts. Three <em>solved problems.</em></h2>
+    </div>
+
+    <div class="wide">
+      <div class="script-grid">
+
+        <div class="script-card">
+          <div class="card-label">Script 01 · pyRevit</div>
+          <h3>Sheet Renamer — <em>ISO 19650</em></h3>
+          <p>Batch rename and renumber all Revit sheets (or a selection) to comply with ISO 19650 Annex C naming convention. Configurable project code, originator, volume, level, type, and role codes. Dry-run mode previews changes before writing.</p>
+          <div class="metric">4s</div>
+          <div class="metric-label">200 sheets renamed vs 45 min manual</div>
+          <span class="filename">sheet_renamer.py</span>
+        </div>
+
+        <div class="script-card">
+          <div class="card-label">Script 02 · pyRevit</div>
+          <h3>Parameter Exporter — <em>Excel / CSV</em></h3>
+          <p>Export any set of element parameters from any IFC category to a formatted Excel workbook and CSV. Configurable parameter list, category filter, and type-parameter inclusion. Output includes a Summary sheet with row/column counts and generation timestamp.</p>
+          <div class="metric">8s</div>
+          <div class="metric-label">12,000 elements → Excel</div>
+          <span class="filename">parameter_exporter.py</span>
+        </div>
+
+        <div class="script-card" style="padding-top:40px;padding-bottom:0;">
+          <div class="card-label">Script 03 · Dynamo</div>
+          <h3>Clash Zone Tagger — <em>Navisworks → Revit</em></h3>
+          <p>Read a Navisworks Clash Detective CSV export and automatically place TextNote tags in a Revit coordination view — one tag per active clash, positioned at the grid intersection, classified by severity (Critical / Major / Minor), with the clash name and description embedded in the note text.</p>
+          <div class="metric">2min</div>
+          <div class="metric-label">340 clash tags placed automatically</div>
+          <span class="filename">clash_zone_tagger.py</span>
+        </div>
+
+        <div class="script-card" style="padding-top:40px;padding-bottom:0;">
+          <div class="card-label">Portfolio connection</div>
+          <h3>Script 03 closes the <em>CS1 loop.</em></h3>
+          <p>The ROCKOs Caracas coordination project (CS1) started with 340 critical clashes and no automated tagging. Script 03 is the tool that would have handled the Revit annotation workflow in that project — reading the same Navisworks export CSV and creating traceable tags in the coordination view, eliminating a manual step that was repeated every coordination cycle.</p>
+          <p style="margin-top:16px;">
+            <a href="https://rockos-caracas.vercel.app" style="font-family:var(--mono);font-size:12px;letter-spacing:0.1em;text-transform:uppercase;color:var(--accent);text-decoration:none;border-bottom:1px solid var(--accent-soft);">CS1 — ROCKOs: 340 → 20 clashes ↗</a>
+          </p>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section>
+    <div class="narrow">
+      <span class="section-label">03 · How to use it</span>
+      <h2>Drop in, configure <em>one block,</em> run.</h2>
+      <p>Each script follows the same pattern: a <code style="font-family:var(--mono);font-size:15px;background:var(--bg-soft);padding:2px 6px;">CONFIG</code> dict at the top of the file contains all project-specific settings. Everything below it is logic that doesn't need to be touched.</p>
+    </div>
+
+    <div class="wide" style="margin-top:48px;">
+      <ol class="approach">
+        <li>
+          <strong>Install pyRevit (once)</strong>
+          Download and install pyRevit from pyrevitlabs.io. Adds a script runner to Revit's ribbon. No admin rights required on most enterprise setups.
+        </li>
+        <li>
+          <strong>Clone or download the toolkit</strong>
+          <code style="font-family:var(--mono);font-size:13px;background:var(--bg-soft);padding:2px 8px;">git clone https://github.com/architect-josuemendes/revit-automation-toolkit</code> — or download the three <code style="font-family:var(--mono);font-size:14px;">.py</code> files directly.
+        </li>
+        <li>
+          <strong>Edit the CONFIG block</strong>
+          Open the script in any text editor. Set your project code, output path, and parameter list. The CONFIG block is the only section that needs editing — it's documented inline.
+        </li>
+        <li>
+          <strong>Run via pyRevit or Dynamo</strong>
+          S1 and S2: open in pyRevit's script editor or assign to a ribbon button. S3: paste into a Dynamo Python Script node, wire your CSV path to <code style="font-family:var(--mono);font-size:14px;">IN[0]</code>.
+        </li>
+        <li>
+          <strong>Review the output</strong>
+          Each script prints a structured summary: elements processed, elapsed time, errors. S1 and S2 write to disk automatically; S3 tags the target Revit view.
+        </li>
+      </ol>
+    </div>
+
+    <div class="narrow" style="margin-top:0;">
+      <div class="cli-block" style="margin-top:48px;">
+        <pre><span class="comment"># sheet_renamer.py — CONFIG block (edit per project BEP)</span>
+CONFIG = {
+    <span class="str">"project_code"</span>:   <span class="str">"ROC"</span>,    <span class="comment"># ISO 19650 originator code</span>
+    <span class="str">"role_code"</span>:      <span class="str">"A"</span>,     <span class="comment"># A=Arch, S=Struct, M=MEP...</span>
+    <span class="str">"start_number"</span>:   1,
+    <span class="str">"number_padding"</span>: 4,       <span class="comment"># → ROC-AJM-ZZ-ZZ-DR-A-0001</span>
+    <span class="str">"dry_run"</span>:        <span class="pass-line">False</span>,  <span class="comment"># True = preview only</span>
+}</pre>
+      </div>
+
+      <div class="cli-block" style="margin-top:2px;">
+        <pre><span class="comment"># pyRevit output after running on 200-sheet model</span>
+<span class="pass-line">▸ Scope: all 200 sheets</span>
+<span class="pass-line">▸ Mode: LIVE</span>
+<span class="pass-line">── Result ──────────────────</span>
+<span class="pass-line">  ✅ Renamed: 200</span>
+<span class="pass-line">  ❌ Errors:  0</span>
+<span class="pass-line">  ⏱ Elapsed: 3.94s</span>
+<span class="pass-line">  200 sheets processed in 3.94 seconds.</span></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- RESULTS TABLE -->
+  <section>
+    <div class="narrow">
+      <span class="section-label">04 · Time savings</span>
+      <h2>Manual vs automated — <em>per project cycle.</em></h2>
+      <p>Estimates based on a 200-sheet, 12,000-element, 340-clash project. Manual times reflect observed coordination practice on multi-discipline projects.</p>
+    </div>
+
+    <div class="wide">
+      <table class="results">
+        <thead>
+          <tr>
+            <th style="width:30%">Task</th>
+            <th style="width:22%">Manual time</th>
+            <th style="width:22%">Automated</th>
+            <th style="width:26%">Error profile</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="metric">Sheet renaming (200 sheets)</td>
+            <td class="before">~45 min</td>
+            <td class="value">3.94 s</td>
+            <td>Manual: 5–15 naming errors typical. Automated: zero.</td>
+          </tr>
+          <tr>
+            <td class="metric">Parameter export (12,000 elements)</td>
+            <td class="before">~2 hrs</td>
+            <td class="value">8.2 s</td>
+            <td>Manual: column misalignment, missing parameters. Automated: reproducible schema.</td>
+          </tr>
+          <tr>
+            <td class="metric">Clash tagging (340 clashes)</td>
+            <td class="before">~3 hrs</td>
+            <td class="value">~2 min</td>
+            <td>Manual: notes placed inconsistently, no severity sorting. Automated: grid-anchored, severity-classified.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="narrow" style="margin-top:0;">
+      <div class="chart-caption">
+        <span class="voice">Real-world note</span>
+        <p>The 45-minute sheet renaming estimate assumes a junior coordinator working carefully. On projects where naming conventions changed mid-delivery (common on ISO 19650 transitions), the manual time doubles because corrections cascade: sheet numbers appear in drawing titles, schedules, and revision clouds.</p>
+        <p>Script 01 handles this in a second run — change the CONFIG, re-execute, done.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- TECH STACK -->
+  <section>
+    <div class="narrow">
+      <span class="section-label">05 · Tech stack</span>
+      <h2>Standard AEC Python <em>environment.</em></h2>
+      <p>All three scripts run in the Python environment that ships with pyRevit or Dynamo — no external dependencies to install beyond <code style="font-family:var(--mono);font-size:15px;background:var(--bg-soft);padding:2px 6px;">openpyxl</code>, which is already bundled with most pyRevit distributions.</p>
+      <p>The Dynamo script (S3) uses the Revit API directly via IronPython — paste it into a Python Script node, wire the CSV path to <code style="font-family:var(--mono);font-size:15px;background:var(--bg-soft);padding:2px 6px;">IN[0]</code>, run.</p>
+
+      <div class="stack">
+        <span>pyRevit 4.8+</span>
+        <span>IronPython 2.7</span>
+        <span>Dynamo 2.x</span>
+        <span>Revit API</span>
+        <span>openpyxl</span>
+        <span>Revit 2022–2024</span>
+        <span>ISO 19650</span>
+        <span>IFC-compatible</span>
+      </div>
+
+      <div class="chart-caption" style="margin-top:48px;">
+        <span class="voice">Adapt to your project</span>
+        <p>Each script is under 300 lines and has a single CONFIG dict. To adapt: change the project codes, parameter names, or category list. The logic below the CONFIG block is generic and doesn't need to be touched for standard use cases.</p>
+      </div>
+    </div>
+  </section>
+
+</div><!-- /.page -->
+
+<!-- CTA -->
+<div class="cta">
+  <div class="page">
+    <h2>Drop these into your next project.</h2>
+    <p>Open-source, MIT license. Clone, edit one CONFIG block per script, run. All three work on any Revit 2022–2024 installation with pyRevit.</p>
+    <div class="btn-group">
+      <a href="https://github.com/architect-josuemendes/revit-automation-toolkit" target="_blank">GitHub Repository ↗</a>
+      <a href="mailto:josuemendesv@gmail.com" class="secondary">Discuss a Project</a>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <a href="https://josuemendes.vercel.app">josuemendes.vercel.app</a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/architect-josuemendes/revit-automation-toolkit">architect-josuemendes/revit-automation-toolkit</a>
+  &nbsp;·&nbsp;
+  MIT License
+</footer>
+
+</body>
+</html>
